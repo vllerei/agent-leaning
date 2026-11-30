@@ -1,0 +1,240 @@
+{
+  "id": "demo_agent",
+  "label": "演示 Agent · 只读",
+  "description": "公开演示用：模型决策 + 只读工具，允许访客试运行，不允许写文件/建目录/执行命令。",
+  "pattern": "agent",
+  "requires_output_guard": true,
+  "domain": "generic",
+  "document": {
+    "schema_version": 1,
+    "graph_id": "default-agent-demo",
+    "revision": 1,
+    "label": "演示 Agent · 只读",
+    "state": {
+      "channels": {
+        "messages": {
+          "type": "messages",
+          "reducer": "add_messages",
+          "scope": "thread",
+          "public": true
+        },
+        "task": {
+          "type": "string",
+          "reducer": "last_non_none",
+          "scope": "run",
+          "public": true
+        },
+        "thread_id": {
+          "type": "string",
+          "reducer": "last_non_none",
+          "scope": "thread",
+          "public": false
+        },
+        "status": {
+          "type": "string",
+          "reducer": "replace",
+          "scope": "run",
+          "public": true,
+          "default": "pending"
+        },
+        "warnings": {
+          "type": "list",
+          "reducer": "append",
+          "scope": "run",
+          "public": true,
+          "default": []
+        },
+        "pending_action": {
+          "type": "object",
+          "reducer": "replace",
+          "scope": "run",
+          "public": true
+        },
+        "tool_results": {
+          "type": "list",
+          "reducer": "append",
+          "scope": "run",
+          "public": true,
+          "default": []
+        },
+        "answer": {
+          "type": "string",
+          "reducer": "last_non_none",
+          "scope": "run",
+          "public": true
+        },
+        "budget": {
+          "type": "object",
+          "reducer": "merge",
+          "scope": "run",
+          "public": true,
+          "default": {}
+        },
+        "answer_check": {
+          "type": "object",
+          "reducer": "replace",
+          "scope": "run",
+          "public": true
+        },
+        "plan_steps": {
+          "type": "list",
+          "reducer": "append",
+          "scope": "run",
+          "public": true,
+          "default": []
+        },
+        "step_results": {
+          "type": "list",
+          "reducer": "append",
+          "scope": "run",
+          "public": true,
+          "default": []
+        }
+      }
+    },
+    "context": {},
+    "nodes": [
+      {
+        "id": "agent",
+        "part": "model",
+        "version": 1,
+        "title": "Agent 决策",
+        "config": {
+          "pack": "general",
+          "prompt": "你是通用 Agent。当前是公开演示环境：只能读取和检查，不能写文件、建目录或执行命令。\n\n工作方式：\n- 先看已有文件，再回答；需要读取就调用 read_file/list_files。\n- 可以解释代码、总结项目、检查 Python 语法和导入。\n- 如果任务要求创建/修改文件、建目录或执行命令，直接说明演示环境只读、请拉取 GitHub 仓库本地运行；不要调用工具，不要重复 list_files。\n- 最终答复直接给出结论和依据。",
+          "temperature": 0.3,
+          "max_tokens": 2048
+        }
+      },
+      {
+        "id": "tools",
+        "part": "tool_executor",
+        "version": 1,
+        "title": "工具",
+        "config": {
+          "tool_allowlist": [
+            "calc",
+            "echo",
+            "read_file",
+            "list_files",
+            "check_project",
+            "docs_search"
+          ]
+        }
+      },
+      {
+        "id": "guard",
+        "part": "guard",
+        "version": 1,
+        "title": "输出守卫",
+        "config": {
+          "rules": [
+            "answer_not_empty",
+            "no_placeholder"
+          ],
+          "warn_only": false
+        }
+      },
+      {
+        "id": "finish",
+        "part": "terminal",
+        "version": 1,
+        "title": "完成",
+        "config": {}
+      },
+      {
+        "id": "guard_fail",
+        "part": "terminal",
+        "version": 1,
+        "title": "守卫失败",
+        "config": {}
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_00000001",
+        "source": "__start__",
+        "target": "agent"
+      },
+      {
+        "id": "e_00000002",
+        "source": "agent",
+        "router": "next_action",
+        "routes": {
+          "tool": "tools",
+          "final": "guard"
+        }
+      },
+      {
+        "id": "e_00000003",
+        "source": "tools",
+        "target": "agent",
+        "loop": {
+          "max_iterations": 12,
+          "counter": "budget.tool_calls"
+        }
+      },
+      {
+        "id": "e_00000004",
+        "source": "guard",
+        "router": "rule_result",
+        "routes": {
+          "pass": "finish",
+          "fail": "guard_fail"
+        }
+      },
+      {
+        "id": "e_00000005",
+        "source": "finish",
+        "target": "__end__"
+      },
+      {
+        "id": "e_00000006",
+        "source": "guard_fail",
+        "target": "__end__"
+      },
+      {
+        "id": "e_00000007",
+        "source": "tools",
+        "target": "guard"
+      }
+    ],
+    "interrupts": {},
+    "packs": [
+      "general"
+    ],
+    "requires_output_guard": true,
+    "ui": {
+      "layout": {
+        "agent": [
+          40,
+          80
+        ],
+        "tools": [
+          40,
+          320
+        ],
+        "guard": [
+          340,
+          200
+        ],
+        "finish": [
+          580,
+          20
+        ],
+        "guard_fail": [
+          580,
+          400
+        ]
+      },
+      "template_id": "default_agent"
+    },
+    "limits": {
+      "max_steps": 20,
+      "node_timeout_s": 60,
+      "max_nodes": 32,
+      "max_parallel": 4,
+      "max_tool_calls": 10
+    }
+  }
+}

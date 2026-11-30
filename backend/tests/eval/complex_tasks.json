@@ -1,0 +1,39 @@
+[
+  {
+    "id": "empty_tree",
+    "task": "在工作区创建 demo 文件夹，里面放 sub1、sub2、sub3 三个空文件夹。",
+    "expect_paths": ["demo/sub1", "demo/sub2", "demo/sub3"],
+    "expect_answer": ["demo", "sub1", "sub2", "sub3"]
+  },
+  {
+    "id": "python_project",
+    "task": "创建一个 Python 项目 hello，包含 hello/main.py、hello/README.md 和 hello/tests/test_main.py；main.py 提供 greet(name) 返回 Hello, name!。",
+    "expect_paths": [
+      "hello/main.py",
+      "hello/README.md",
+      "hello/tests/test_main.py"
+    ],
+    "expect_answer": ["hello", "main.py"]
+  },
+  {
+    "id": "two_projects",
+    "task": "一次创建两个独立的小项目：todo-cli 和 notes-api，每个项目至少一个 README 和一个入口文件，分别放在自己的目录里。",
+    "expect_paths": [
+      "todo-cli/README.md",
+      "notes-api/README.md"
+    ],
+    "expect_answer": ["todo-cli", "notes-api"]
+  },
+  {
+    "id": "read_and_modify",
+    "task": "读取 workspace 根目录的 uploaded.txt，把内容改写得更简洁，并保存到本次输出目录的 summary.txt。",
+    "expect_paths": ["summary.txt"],
+    "expect_answer": ["summary.txt"]
+  },
+  {
+    "id": "inspect_tree",
+    "task": "列出本次工作区已有的目录结构，指出哪些是目录、哪些是文件，并把结论写成 tree-report.md。",
+    "expect_paths": ["tree-report.md"],
+    "expect_answer": ["tree-report.md"]
+  }
+]

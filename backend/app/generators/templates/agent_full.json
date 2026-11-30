@@ -1,0 +1,256 @@
+{
+  "id": "agent_full",
+  "label": "Agent 完整单元（规划 → 执行 → 汇总）",
+  "description": "全本地模型自动运行的最小完整 agent：规划、执行、工具循环、汇总；不经过人工审批",
+  "pattern": "agent",
+  "requires_output_guard": false,
+  "document": {
+    "schema_version": 1,
+    "graph_id": "agent-full-demo",
+    "revision": 1,
+    "label": "Agent 完整单元 Demo",
+    "state": {
+      "channels": {
+        "messages": {
+          "type": "messages",
+          "reducer": "add_messages",
+          "scope": "thread",
+          "public": true
+        },
+        "task": {
+          "type": "string",
+          "reducer": "last_non_none",
+          "scope": "run",
+          "public": true
+        },
+        "thread_id": {
+          "type": "string",
+          "reducer": "last_non_none",
+          "scope": "thread",
+          "public": false
+        },
+        "status": {
+          "type": "string",
+          "reducer": "replace",
+          "scope": "run",
+          "public": true,
+          "default": "pending"
+        },
+        "warnings": {
+          "type": "list",
+          "reducer": "append",
+          "scope": "run",
+          "public": true,
+          "default": []
+        },
+        "pending_action": {
+          "type": "object",
+          "reducer": "replace",
+          "scope": "run",
+          "public": true
+        },
+        "tool_results": {
+          "type": "list",
+          "reducer": "append",
+          "scope": "run",
+          "public": true,
+          "default": []
+        },
+        "answer": {
+          "type": "string",
+          "reducer": "last_non_none",
+          "scope": "run",
+          "public": true
+        },
+        "budget": {
+          "type": "object",
+          "reducer": "merge",
+          "scope": "run",
+          "public": true,
+          "default": {}
+        },
+        "answer_check": {
+          "type": "object",
+          "reducer": "replace",
+          "scope": "run",
+          "public": true
+        }
+      }
+    },
+    "context": {},
+    "nodes": [
+      {
+        "id": "plan",
+        "part": "model",
+        "version": 1,
+        "config": {
+          "prompt": "你是规划器。先理解用户任务，把它拆成 3–5 个可执行步骤，并写清每一步的产出；这一步只做规划，不执行，也不要调用工具。把编号计划写进 text，保留具体科目、时间、任务等细节。",
+          "temperature": 0.2,
+          "max_tokens": 1024
+        },
+        "title": "规划"
+      },
+      {
+        "id": "work",
+        "part": "model",
+        "version": 1,
+        "config": {
+          "prompt": "你是执行器。根据用户任务和上一阶段的计划，真正产出用户要的完整内容（计划、代码、文档等），不要只复述计划或只说“已完成”，不要问用户是否需要继续。需要算术时调用 calc；不要调用 echo。保留规划中的具体时间、科目、任务等细节。",
+          "temperature": 0.3,
+          "max_tokens": 2048
+        },
+        "title": "执行 / 工具循环"
+      },
+      {
+        "id": "tools",
+        "part": "tool_executor",
+        "version": 1,
+        "config": {
+          "tool_allowlist": [
+            "calc"
+          ]
+        },
+        "title": "工具（calc）"
+      },
+      {
+        "id": "summary",
+        "part": "model",
+        "version": 1,
+        "config": {
+          "prompt": "你是汇总器。把上一阶段结果补全成最终可交付版本：保留全部具体时间、科目、步骤、代码/文档；不要压缩成摘要，不要只写元描述，不要问用户是否需要继续，不要调用工具，不要复述内部流程。",
+          "temperature": 0.2,
+          "max_tokens": 2048
+        },
+        "title": "汇总"
+      },
+      {
+        "id": "finish",
+        "part": "terminal",
+        "version": 1,
+        "config": {},
+        "title": "最终输出"
+      },
+      {
+        "id": "guard",
+        "part": "guard",
+        "version": 1,
+        "config": {
+          "rules": [
+            "answer_not_empty"
+          ],
+          "warn_only": false
+        },
+        "title": "输出守卫"
+      },
+      {
+        "id": "guard_fail",
+        "part": "terminal",
+        "version": 1,
+        "config": {},
+        "title": "规则未通过"
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_00000001",
+        "source": "__start__",
+        "target": "plan"
+      },
+      {
+        "id": "e_00000002",
+        "source": "plan",
+        "target": "work"
+      },
+      {
+        "id": "e_00000003",
+        "source": "work",
+        "router": "next_action",
+        "routes": {
+          "tool": "tools",
+          "final": "summary"
+        }
+      },
+      {
+        "id": "e_00000004",
+        "source": "tools",
+        "target": "work",
+        "loop": {
+          "max_iterations": 6,
+          "counter": "budget.tool_calls"
+        }
+      },
+      {
+        "id": "e_00000005",
+        "source": "tools",
+        "target": "summary"
+      },
+      {
+        "id": "e_00000006",
+        "source": "summary",
+        "target": "guard"
+      },
+      {
+        "id": "e_00000007",
+        "source": "finish",
+        "target": "__end__"
+      },
+      {
+        "id": "e_00000008",
+        "source": "guard",
+        "router": "rule_result",
+        "routes": {
+          "pass": "finish",
+          "fail": "guard_fail"
+        }
+      },
+      {
+        "id": "e_00000009",
+        "source": "guard_fail",
+        "target": "__end__"
+      }
+    ],
+    "interrupts": {},
+    "packs": [],
+    "requires_output_guard": false,
+    "ui": {
+      "layout": {
+        "plan": [
+          0.0,
+          0.0
+        ],
+        "summary": [
+          300.0,
+          0.0
+        ],
+        "finish": [
+          900.0,
+          0.0
+        ],
+        "work": [
+          0.0,
+          210.0
+        ],
+        "tools": [
+          300.0,
+          210.0
+        ],
+        "guard": [
+          600.0,
+          0.0
+        ],
+        "guard_fail": [
+          900.0,
+          210.0
+        ]
+      },
+      "template_id": "agent_full"
+    },
+    "limits": {
+      "max_steps": 32,
+      "node_timeout_s": 60,
+      "max_nodes": 32,
+      "max_parallel": 4,
+      "max_tool_calls": 4
+    }
+  }
+}

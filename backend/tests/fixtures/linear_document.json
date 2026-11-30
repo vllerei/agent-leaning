@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "graph_id": "linear-demo",
+  "revision": 1,
+  "label": "线性 Demo",
+  "state": {
+    "channels": {
+      "messages": {"type": "messages", "reducer": "add_messages", "scope": "thread", "public": true},
+      "task": {"type": "string", "reducer": "last_non_none", "scope": "run", "public": true},
+      "thread_id": {"type": "string", "reducer": "last_non_none", "scope": "thread", "public": false},
+      "status": {"type": "string", "reducer": "replace", "scope": "run", "public": true, "default": "pending"},
+      "warnings": {"type": "list", "reducer": "append", "scope": "run", "public": true, "default": []},
+      "pending_action": {"type": "object", "reducer": "replace", "scope": "run", "public": true},
+      "tool_results": {"type": "list", "reducer": "append", "scope": "run", "public": true, "default": []},
+      "answer": {"type": "string", "reducer": "last_non_none", "scope": "run", "public": true}
+    }
+  },
+  "context": {},
+  "nodes": [
+    {"id": "agent", "part": "model", "version": 1, "config": {}, "title": "决策"},
+    {"id": "tools", "part": "tool_executor", "version": 1, "config": {}},
+    {"id": "finish", "part": "terminal", "version": 1, "config": {}}
+  ],
+  "edges": [
+    {"id": "e_00000001", "source": "__start__", "target": "agent"},
+    {"id": "e_00000002", "source": "agent", "target": "tools"},
+    {"id": "e_00000003", "source": "tools", "target": "agent"},
+    {"id": "e_00000004", "source": "agent", "target": "finish"},
+    {"id": "e_00000005", "source": "finish", "target": "__end__"}
+  ],
+  "interrupts": {},
+  "packs": [],
+  "requires_output_guard": false,
+  "ui": {
+    "layout": {"agent": [0.0, 0.0], "tools": [240.0, 0.0], "finish": [480.0, 0.0]},
+    "template_id": null
+  },
+  "limits": {
+    "max_steps": 24,
+    "node_timeout_s": 60,
+    "max_nodes": 32,
+    "max_parallel": 4,
+    "max_tool_calls": 8
+  }
+}

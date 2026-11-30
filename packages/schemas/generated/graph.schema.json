@@ -1,0 +1,570 @@
+{
+  "$defs": {
+    "ChannelSpec": {
+      "additionalProperties": false,
+      "description": "状态通道：白名单类型 + 白名单 reducer + scope + 是否公开。",
+      "properties": {
+        "default": {
+          "default": null,
+          "title": "Default"
+        },
+        "public": {
+          "default": false,
+          "title": "Public",
+          "type": "boolean"
+        },
+        "reducer": {
+          "enum": [
+            "replace",
+            "append",
+            "add_messages",
+            "merge",
+            "max",
+            "min",
+            "sum",
+            "last_non_none"
+          ],
+          "title": "Reducer",
+          "type": "string"
+        },
+        "scope": {
+          "default": "run",
+          "enum": [
+            "run",
+            "thread"
+          ],
+          "title": "Scope",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "string",
+            "number",
+            "boolean",
+            "object",
+            "list",
+            "messages"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "reducer"
+      ],
+      "title": "ChannelSpec",
+      "type": "object"
+    },
+    "ContextPolicy": {
+      "additionalProperties": false,
+      "description": "上下文截断策略引用（Q1 D2）；策略实体来自能力包。",
+      "properties": {
+        "max_chars": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Chars"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "pack_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pack Ref"
+        }
+      },
+      "title": "ContextPolicy",
+      "type": "object"
+    },
+    "EdgeSpec": {
+      "additionalProperties": false,
+      "description": "静态 / 条件 / 循环边；`id` 必填且文档内唯一（Q1 D30）。",
+      "properties": {
+        "id": {
+          "pattern": "^e_[0-9a-f]{8}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "loop": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LoopSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "router": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Router"
+        },
+        "routes": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Routes"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target"
+        }
+      },
+      "required": [
+        "id",
+        "source"
+      ],
+      "title": "EdgeSpec",
+      "type": "object"
+    },
+    "InterruptSpec": {
+      "additionalProperties": false,
+      "description": "中断声明；字典 key = node_id（Q1 D31）。",
+      "properties": {
+        "payload_schema": {
+          "title": "Payload Schema",
+          "type": "string"
+        },
+        "resume_schema": {
+          "title": "Resume Schema",
+          "type": "string"
+        }
+      },
+      "required": [
+        "payload_schema",
+        "resume_schema"
+      ],
+      "title": "InterruptSpec",
+      "type": "object"
+    },
+    "LoopSpec": {
+      "additionalProperties": false,
+      "description": "有界环声明；`counter` 形如 `budget.<key>`。",
+      "properties": {
+        "counter": {
+          "title": "Counter",
+          "type": "string"
+        },
+        "max_iterations": {
+          "maximum": 32,
+          "minimum": 1,
+          "title": "Max Iterations",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "max_iterations",
+        "counter"
+      ],
+      "title": "LoopSpec",
+      "type": "object"
+    },
+    "NodeInstance": {
+      "additionalProperties": false,
+      "description": "节点实例：引用注册表里的零件。",
+      "properties": {
+        "config": {
+          "additionalProperties": true,
+          "title": "Config",
+          "type": "object"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "part": {
+          "title": "Part",
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        }
+      },
+      "required": [
+        "id",
+        "part"
+      ],
+      "title": "NodeInstance",
+      "type": "object"
+    },
+    "NodeReliability": {
+      "additionalProperties": false,
+      "description": "按节点覆盖的可靠性参数；未设置时回落 profile / 零件默认。",
+      "properties": {
+        "retry": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RetrySpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "timeout_s": {
+          "anyOf": [
+            {
+              "maximum": 300,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Timeout S"
+        }
+      },
+      "title": "NodeReliability",
+      "type": "object"
+    },
+    "ReliabilityProfile": {
+      "additionalProperties": false,
+      "description": "图级可靠性档案；只放运行策略，不重复 limits/预算。",
+      "properties": {
+        "approval_required_for": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Approval Required For",
+          "type": "array"
+        },
+        "idempotency": {
+          "default": "preferred",
+          "enum": [
+            "off",
+            "preferred",
+            "required"
+          ],
+          "title": "Idempotency",
+          "type": "string"
+        },
+        "node_overrides": {
+          "additionalProperties": {
+            "$ref": "#/$defs/NodeReliability"
+          },
+          "title": "Node Overrides",
+          "type": "object"
+        },
+        "profile": {
+          "default": "standard",
+          "enum": [
+            "dev",
+            "standard",
+            "ops_high_risk",
+            "batch"
+          ],
+          "title": "Profile",
+          "type": "string"
+        },
+        "redact": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Redact",
+          "type": "array"
+        },
+        "retry": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RetrySpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "ReliabilityProfile",
+      "type": "object"
+    },
+    "RetrySpec": {
+      "additionalProperties": false,
+      "description": "可靠性档案里的重试参数；范围与零件 RetryPolicy 一致。",
+      "properties": {
+        "backoff_ms": {
+          "default": 0,
+          "maximum": 10000,
+          "minimum": 0,
+          "title": "Backoff Ms",
+          "type": "integer"
+        },
+        "max_attempts": {
+          "default": 1,
+          "maximum": 4,
+          "minimum": 1,
+          "title": "Max Attempts",
+          "type": "integer"
+        }
+      },
+      "title": "RetrySpec",
+      "type": "object"
+    },
+    "RunLimits": {
+      "additionalProperties": false,
+      "description": "运行限额；上限引用 PlatformLimits，不写字面值（Q1 D24）。",
+      "properties": {
+        "max_nodes": {
+          "default": 32,
+          "maximum": 64,
+          "minimum": 1,
+          "title": "Max Nodes",
+          "type": "integer"
+        },
+        "max_parallel": {
+          "default": 4,
+          "maximum": 8,
+          "minimum": 1,
+          "title": "Max Parallel",
+          "type": "integer"
+        },
+        "max_steps": {
+          "default": 24,
+          "maximum": 64,
+          "minimum": 1,
+          "title": "Max Steps",
+          "type": "integer"
+        },
+        "max_tool_calls": {
+          "default": 8,
+          "maximum": 32,
+          "minimum": 1,
+          "title": "Max Tool Calls",
+          "type": "integer"
+        },
+        "node_timeout_s": {
+          "default": 60,
+          "maximum": 300,
+          "minimum": 1,
+          "title": "Node Timeout S",
+          "type": "integer"
+        }
+      },
+      "title": "RunLimits",
+      "type": "object"
+    },
+    "StateSpec": {
+      "additionalProperties": false,
+      "description": "状态声明。",
+      "properties": {
+        "channels": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ChannelSpec"
+          },
+          "title": "Channels",
+          "type": "object"
+        }
+      },
+      "required": [
+        "channels"
+      ],
+      "title": "StateSpec",
+      "type": "object"
+    },
+    "UISpec": {
+      "additionalProperties": false,
+      "description": "画布投影；整个 `ui` 都不参与 config_hash（Q1 D4）。",
+      "properties": {
+        "layout": {
+          "additionalProperties": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Layout",
+          "type": "object"
+        },
+        "template_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Template Id"
+        }
+      },
+      "title": "UISpec",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "一张图的完整定义，自包含、可序列化。",
+  "properties": {
+    "context": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ContextPolicy"
+      },
+      "title": "Context",
+      "type": "object"
+    },
+    "edges": {
+      "items": {
+        "$ref": "#/$defs/EdgeSpec"
+      },
+      "title": "Edges",
+      "type": "array"
+    },
+    "graph_id": {
+      "pattern": "^[a-z][a-z0-9-]{0,63}$",
+      "title": "Graph Id",
+      "type": "string"
+    },
+    "interrupts": {
+      "additionalProperties": {
+        "$ref": "#/$defs/InterruptSpec"
+      },
+      "title": "Interrupts",
+      "type": "object"
+    },
+    "label": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Label",
+      "type": "string"
+    },
+    "limits": {
+      "$ref": "#/$defs/RunLimits"
+    },
+    "nodes": {
+      "items": {
+        "$ref": "#/$defs/NodeInstance"
+      },
+      "title": "Nodes",
+      "type": "array"
+    },
+    "packs": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Packs",
+      "type": "array"
+    },
+    "reliability": {
+      "$ref": "#/$defs/ReliabilityProfile"
+    },
+    "requires_output_guard": {
+      "default": false,
+      "title": "Requires Output Guard",
+      "type": "boolean"
+    },
+    "revision": {
+      "minimum": 1,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "state": {
+      "$ref": "#/$defs/StateSpec"
+    },
+    "ui": {
+      "$ref": "#/$defs/UISpec"
+    }
+  },
+  "required": [
+    "graph_id",
+    "revision",
+    "label",
+    "state",
+    "nodes",
+    "edges"
+  ],
+  "title": "GraphDocument",
+  "type": "object"
+}

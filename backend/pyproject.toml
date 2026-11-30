@@ -1,0 +1,48 @@
+[project]
+name = "agent-builder-backend"
+version = "0.1.0"
+description = "Agent Builder 后端：图定义 -> 校验 -> 编译 -> Mock/真实执行"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "pydantic>=2.9",
+    "sse-starlette>=2.1",
+    "httpx>=0.27",
+    "langgraph>=0.2,<0.3",
+    "langchain-core>=0.3",
+    "langgraph-checkpoint-sqlite>=2",
+    # S12：它的 AsyncSqliteSaver 仍按 Thread 形状探测连接（conn.is_alive()），aiosqlite 0.21+ 删了这个方法
+    "aiosqlite<0.21",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "hypothesis>=6.110",
+    "ruff>=0.7",
+    "mypy>=1.13",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+# 长提示词、SQL、URL 常是单行字符串；换行会改变语义或让提示词更难读。
+# 其他规则仍然阻断 CI，E501 不作为门禁。
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true

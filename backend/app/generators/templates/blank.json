@@ -1,0 +1,41 @@
+{
+  "id": "blank",
+  "label": "空白图",
+  "description": "只有核心五通道与一个终态节点，其余全部自己拼",
+  "pattern": "blank",
+  "requires_output_guard": false,
+  "document": {
+    "schema_version": 1,
+    "graph_id": "blank-demo",
+    "revision": 1,
+    "label": "空白图",
+    "state": {
+      "channels": {
+        "messages": {"type": "messages", "reducer": "add_messages", "scope": "thread", "public": true},
+        "task": {"type": "string", "reducer": "last_non_none", "scope": "run", "public": true},
+        "thread_id": {"type": "string", "reducer": "last_non_none", "scope": "thread", "public": false},
+        "status": {"type": "string", "reducer": "replace", "scope": "run", "public": true, "default": "pending"},
+        "warnings": {"type": "list", "reducer": "append", "scope": "run", "public": true, "default": []}
+      }
+    },
+    "context": {},
+    "nodes": [
+      {"id": "finish", "part": "terminal", "version": 1, "config": {}, "title": "输出"}
+    ],
+    "edges": [
+      {"id": "e_00000001", "source": "__start__", "target": "finish"},
+      {"id": "e_00000002", "source": "finish", "target": "__end__"}
+    ],
+    "interrupts": {},
+    "packs": [],
+    "requires_output_guard": false,
+    "ui": {"layout": {}, "template_id": "blank"},
+    "limits": {
+      "max_steps": 24,
+      "node_timeout_s": 60,
+      "max_nodes": 32,
+      "max_parallel": 4,
+      "max_tool_calls": 8
+    }
+  }
+}

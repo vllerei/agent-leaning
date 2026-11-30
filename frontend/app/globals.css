@@ -1,0 +1,86 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  @apply bg-surface text-ink antialiased;
+}
+
+/* Design refresh: soft scrollbars and a light dot canvas. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+*::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+*::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.react-flow__background {
+  background-color: #f7f9fd;
+}
+.react-flow__edge-path {
+  transition: stroke 160ms ease, opacity 160ms ease, filter 160ms ease;
+}
+.react-flow__edge-path.stroke-running,
+.react-flow__edge-path.agent-edge-active {
+  filter: drop-shadow(0 0 4px rgba(37, 99, 235, 0.45));
+}
+.agent-node-running {
+  animation: agent-node-glow 1.8s ease-in-out infinite;
+}
+@keyframes agent-node-glow {
+  0%,
+  100% {
+    box-shadow: 0 8px 24px -22px rgba(37, 99, 235, 0.55);
+  }
+  50% {
+    box-shadow: 0 12px 28px -18px rgba(37, 99, 235, 0.75);
+  }
+}
+.workbench-flyout-enter {
+  animation: workbench-flyout-enter 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes workbench-flyout-enter {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* frontend-spec §15.1：尊重 prefers-reduced-motion，关闭脉冲/流光 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* frontend-spec §15.4：焦点环可见 */
+:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}

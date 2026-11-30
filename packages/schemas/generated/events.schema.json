@@ -1,0 +1,181 @@
+{
+  "$defs": {
+    "RunEvent": {
+      "additionalProperties": false,
+      "description": "一次运行内的事件；`seq` 每 run 从 1 单调递增。",
+      "properties": {
+        "attempt": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Attempt",
+          "type": "integer"
+        },
+        "event": {
+          "enum": [
+            "run_start",
+            "run_end",
+            "node_start",
+            "node_end",
+            "node_error",
+            "token",
+            "tool_call",
+            "tool_result",
+            "route_decision",
+            "state_delta",
+            "guard_result",
+            "interrupt",
+            "resume",
+            "mock_generated",
+            "log"
+          ],
+          "title": "Event",
+          "type": "string"
+        },
+        "iteration": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Iteration",
+          "type": "integer"
+        },
+        "mock": {
+          "default": false,
+          "title": "Mock",
+          "type": "boolean"
+        },
+        "node_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Node Id"
+        },
+        "parent_span_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Span Id"
+        },
+        "part_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Part Id"
+        },
+        "part_version": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Part Version"
+        },
+        "payload": {
+          "additionalProperties": true,
+          "title": "Payload",
+          "type": "object"
+        },
+        "revision_round": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Revision Round",
+          "type": "integer"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "span_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Span Id"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Status"
+        },
+        "ts": {
+          "format": "date-time",
+          "title": "Ts",
+          "type": "string"
+        }
+      },
+      "required": [
+        "attempt",
+        "event",
+        "iteration",
+        "mock",
+        "node_id",
+        "parent_span_id",
+        "part_id",
+        "part_version",
+        "payload",
+        "revision_round",
+        "run_id",
+        "seq",
+        "span_id",
+        "status",
+        "ts"
+      ],
+      "title": "RunEvent",
+      "type": "object"
+    }
+  },
+  "event_types": [
+    "guard_result",
+    "interrupt",
+    "log",
+    "mock_generated",
+    "node_end",
+    "node_error",
+    "node_start",
+    "resume",
+    "route_decision",
+    "run_end",
+    "run_start",
+    "state_delta",
+    "token",
+    "tool_call",
+    "tool_result"
+  ]
+}

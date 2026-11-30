@@ -1,0 +1,67 @@
+{
+  "id": "react",
+  "label": "ReAct",
+  "description": "模型按 next_action 在工具执行与最终输出之间循环，环上有界迭代",
+  "pattern": "react",
+  "requires_output_guard": false,
+  "document": {
+    "schema_version": 1,
+    "graph_id": "react-demo",
+    "revision": 1,
+    "label": "ReAct Demo",
+    "state": {
+      "channels": {
+        "messages": {"type": "messages", "reducer": "add_messages", "scope": "thread", "public": true},
+        "task": {"type": "string", "reducer": "last_non_none", "scope": "run", "public": true},
+        "thread_id": {"type": "string", "reducer": "last_non_none", "scope": "thread", "public": false},
+        "status": {"type": "string", "reducer": "replace", "scope": "run", "public": true, "default": "pending"},
+        "warnings": {"type": "list", "reducer": "append", "scope": "run", "public": true, "default": []},
+        "pending_action": {"type": "object", "reducer": "replace", "scope": "run", "public": true},
+        "tool_results": {"type": "list", "reducer": "append", "scope": "run", "public": true, "default": []},
+        "answer": {"type": "string", "reducer": "last_non_none", "scope": "run", "public": true},
+        "budget": {"type": "object", "reducer": "merge", "scope": "run", "public": true, "default": {}}
+      }
+    },
+    "context": {},
+    "nodes": [
+      {"id": "agent", "part": "model", "version": 1, "config": {}, "title": "决策"},
+      {"id": "tools", "part": "tool_executor", "version": 1, "config": {"tool_allowlist": ["echo"]}, "title": "工具"},
+      {"id": "finish", "part": "terminal", "version": 1, "config": {}, "title": "输出"}
+    ],
+    "edges": [
+      {"id": "e_00000001", "source": "__start__", "target": "agent"},
+      {
+        "id": "e_00000002",
+        "source": "agent",
+        "router": "next_action",
+        "routes": {"tool": "tools", "final": "finish"}
+      },
+      {
+        "id": "e_00000003",
+        "source": "tools",
+        "target": "agent",
+        "loop": {"max_iterations": 8, "counter": "budget.tool_calls"}
+      },
+      {
+        "id": "e_00000005",
+        "source": "tools",
+        "target": "finish"
+      },
+      {"id": "e_00000004", "source": "finish", "target": "__end__"}
+    ],
+    "interrupts": {},
+    "packs": [],
+    "requires_output_guard": false,
+    "ui": {
+      "layout": {"agent": [0.0, 0.0], "tools": [304.0, 0.0], "finish": [608.0, 160.0]},
+      "template_id": "react"
+    },
+    "limits": {
+      "max_steps": 24,
+      "node_timeout_s": 60,
+      "max_nodes": 32,
+      "max_parallel": 4,
+      "max_tool_calls": 8
+    }
+  }
+}

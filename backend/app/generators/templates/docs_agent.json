@@ -1,0 +1,236 @@
+{
+  "id": "docs_agent",
+  "label": "文档 / 知识库问答 Agent",
+  "description": "文档问答领域模板：Agent 运行时 + docs_search + 引用守卫（必须带来源）。",
+  "pattern": "agent",
+  "requires_output_guard": true,
+  "domain": "docs",
+  "document": {
+    "schema_version": 1,
+    "graph_id": "docs-agent-demo",
+    "revision": 1,
+    "label": "文档 / 知识库问答 Agent",
+    "state": {
+      "channels": {
+        "messages": {
+          "type": "messages",
+          "reducer": "add_messages",
+          "scope": "thread",
+          "public": true
+        },
+        "task": {
+          "type": "string",
+          "reducer": "last_non_none",
+          "scope": "run",
+          "public": true
+        },
+        "thread_id": {
+          "type": "string",
+          "reducer": "last_non_none",
+          "scope": "thread",
+          "public": false
+        },
+        "status": {
+          "type": "string",
+          "reducer": "replace",
+          "scope": "run",
+          "public": true,
+          "default": "pending"
+        },
+        "warnings": {
+          "type": "list",
+          "reducer": "append",
+          "scope": "run",
+          "public": true,
+          "default": []
+        },
+        "pending_action": {
+          "type": "object",
+          "reducer": "replace",
+          "scope": "run",
+          "public": true
+        },
+        "tool_results": {
+          "type": "list",
+          "reducer": "append",
+          "scope": "run",
+          "public": true,
+          "default": []
+        },
+        "answer": {
+          "type": "string",
+          "reducer": "last_non_none",
+          "scope": "run",
+          "public": true
+        },
+        "budget": {
+          "type": "object",
+          "reducer": "merge",
+          "scope": "run",
+          "public": true,
+          "default": {}
+        },
+        "plan_steps": {
+          "type": "list",
+          "reducer": "replace",
+          "scope": "run",
+          "public": true,
+          "default": []
+        },
+        "step_index": {
+          "type": "number",
+          "reducer": "replace",
+          "scope": "run",
+          "public": true,
+          "default": 0
+        },
+        "current_step": {
+          "type": "string",
+          "reducer": "last_non_none",
+          "scope": "run",
+          "public": true,
+          "default": ""
+        },
+        "step_results": {
+          "type": "list",
+          "reducer": "append",
+          "scope": "run",
+          "public": true,
+          "default": []
+        },
+        "answer_check": {
+          "type": "object",
+          "reducer": "replace",
+          "scope": "run",
+          "public": true,
+          "default": null
+        }
+      }
+    },
+    "context": {},
+    "nodes": [
+      {
+        "id": "runner",
+        "part": "agent",
+        "version": 1,
+        "config": {
+          "plan_prompt": "先判断问题需要哪些文档事实；规划检索关键词和回答结构，不要补充资料之外的事实。",
+          "step_prompt": "先调用 docs_search 找到相关片段；只根据返回片段回答，带来源/引用位置；资料不足明确说不知道。",
+          "summary_prompt": "回答要带来源或引用位置；没有来源时明确说明，不要编造链接、数字或结论。",
+          "tool_allowlist": [
+            "docs_search"
+          ],
+          "max_steps": 5,
+          "max_tool_calls": 4,
+          "tool_timeout_s": 20,
+          "guard_min_chars": 0,
+          "guard_required_terms": [],
+          "guard_forbidden_terms": [],
+          "max_revisions": 1,
+          "context_messages": 8,
+          "context_tool_results": 6,
+          "context_step_results": 8,
+          "temperature": 0.3,
+          "max_tokens": 1024,
+          "fast_path_enabled": true,
+          "fast_path_max_chars": 80,
+          "greeting_reply": "你好，我是这个工作流里的 Agent。直接告诉我你的任务即可。",
+          "direct_prompt": "你是文档问答助手。只根据给定资料回答；资料不足时说明不知道，并建议下一步检索。"
+        },
+        "title": "文档 Agent"
+      },
+      {
+        "id": "finish",
+        "part": "terminal",
+        "version": 1,
+        "config": {},
+        "title": "最终输出"
+      },
+      {
+        "id": "guard",
+        "part": "guard",
+        "version": 1,
+        "config": {
+          "rules": [
+            "answer_min_chars",
+            "docs_citations",
+            "no_placeholder"
+          ],
+          "warn_only": false
+        },
+        "title": "引用守卫"
+      },
+      {
+        "id": "docs_fail",
+        "part": "terminal",
+        "version": 1,
+        "config": {},
+        "title": "引用未通过"
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_00000001",
+        "source": "__start__",
+        "target": "runner"
+      },
+      {
+        "id": "e_00000002",
+        "source": "runner",
+        "target": "guard"
+      },
+      {
+        "id": "e_00000003",
+        "source": "guard",
+        "router": "rule_result",
+        "routes": {
+          "pass": "finish",
+          "fail": "docs_fail"
+        }
+      },
+      {
+        "id": "e_00000004",
+        "source": "finish",
+        "target": "__end__"
+      },
+      {
+        "id": "e_00000005",
+        "source": "docs_fail",
+        "target": "__end__"
+      }
+    ],
+    "interrupts": {},
+    "packs": [
+      "docs"
+    ],
+    "requires_output_guard": true,
+    "ui": {
+      "layout": {
+        "runner": [
+          0.0,
+          0.0
+        ],
+        "guard": [
+          300.0,
+          0.0
+        ],
+        "finish": [
+          600.0,
+          0.0
+        ],
+        "docs_fail": [
+          600.0,
+          210.0
+        ]
+      },
+      "template_id": "docs_agent"
+    },
+    "limits": {
+      "max_steps": 32,
+      "node_timeout_s": 300,
+      "max_nodes": 32,
+      "max_parallel": 4,
+      "max_tool_calls": 8
+    }
+  }
+}

@@ -1,0 +1,190 @@
+{
+  "id": "agent_runtime",
+  "label": "Agent 运行时（步骤循环 + 守卫 + 上下文）",
+  "description": "规划 → 逐步执行（工具循环）→ 汇总 → 守卫/修订；上下文只带最近 N 条消息与结果",
+  "pattern": "agent",
+  "requires_output_guard": false,
+  "document": {
+    "schema_version": 1,
+    "graph_id": "agent-runtime-demo",
+    "revision": 1,
+    "label": "Agent 运行时 Demo",
+    "state": {
+      "channels": {
+        "messages": {
+          "type": "messages",
+          "reducer": "add_messages",
+          "scope": "thread",
+          "public": true
+        },
+        "task": {
+          "type": "string",
+          "reducer": "last_non_none",
+          "scope": "run",
+          "public": true
+        },
+        "thread_id": {
+          "type": "string",
+          "reducer": "last_non_none",
+          "scope": "thread",
+          "public": false
+        },
+        "status": {
+          "type": "string",
+          "reducer": "replace",
+          "scope": "run",
+          "public": true,
+          "default": "pending"
+        },
+        "warnings": {
+          "type": "list",
+          "reducer": "append",
+          "scope": "run",
+          "public": true,
+          "default": []
+        },
+        "pending_action": {
+          "type": "object",
+          "reducer": "replace",
+          "scope": "run",
+          "public": true
+        },
+        "tool_results": {
+          "type": "list",
+          "reducer": "append",
+          "scope": "run",
+          "public": true,
+          "default": []
+        },
+        "answer": {
+          "type": "string",
+          "reducer": "last_non_none",
+          "scope": "run",
+          "public": true
+        },
+        "budget": {
+          "type": "object",
+          "reducer": "merge",
+          "scope": "run",
+          "public": true,
+          "default": {}
+        },
+        "plan_steps": {
+          "type": "list",
+          "reducer": "replace",
+          "scope": "run",
+          "public": true,
+          "default": []
+        },
+        "step_index": {
+          "type": "number",
+          "reducer": "replace",
+          "scope": "run",
+          "public": true,
+          "default": 0
+        },
+        "current_step": {
+          "type": "string",
+          "reducer": "last_non_none",
+          "scope": "run",
+          "public": true,
+          "default": ""
+        },
+        "step_results": {
+          "type": "list",
+          "reducer": "append",
+          "scope": "run",
+          "public": true,
+          "default": []
+        },
+        "answer_check": {
+          "type": "object",
+          "reducer": "replace",
+          "scope": "run",
+          "public": true,
+          "default": null
+        }
+      }
+    },
+    "context": {},
+    "nodes": [
+      {
+        "id": "runner",
+        "part": "agent",
+        "version": 1,
+        "config": {
+          "plan_prompt": "你是规划器。把用户任务拆成 1–5 个可执行步骤；简单任务 1–2 步即可，复杂任务再拆细；只规划，不执行，不调用工具。",
+          "step_prompt": "你是执行器。只完成当前步骤，不要重复其他步骤；需要算术时调用 calc，不要重复相同工具调用；拿到结果后用 final 给出这一步结果。",
+          "summary_prompt": "你是汇总器。根据任务、计划和每一步结果，输出最终可交付答复；保留具体细节，不要只写“已完成”，不要调用工具。",
+          "tool_allowlist": [
+            "calc"
+          ],
+          "max_steps": 5,
+          "max_tool_calls": 4,
+          "tool_timeout_s": 20,
+          "guard_min_chars": 0,
+          "guard_required_terms": [],
+          "guard_forbidden_terms": [],
+          "max_revisions": 1,
+          "context_messages": 8,
+          "context_tool_results": 6,
+          "context_step_results": 8,
+          "temperature": 0.3,
+          "max_tokens": 1024,
+          "fast_path_enabled": true,
+          "fast_path_max_chars": 80,
+          "greeting_reply": "你好，我是这个工作流里的 Agent。直接告诉我你的任务即可。",
+          "direct_prompt": "你是由可视化工作流驱动的 Agent。直接回答用户问题；不要拆步骤，不要调用工具，除非用户明确要求。"
+        },
+        "title": "Agent 运行时"
+      },
+      {
+        "id": "finish",
+        "part": "terminal",
+        "version": 1,
+        "config": {},
+        "title": "最终输出"
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_00000001",
+        "source": "__start__",
+        "target": "runner"
+      },
+      {
+        "id": "e_00000002",
+        "source": "runner",
+        "target": "finish"
+      },
+      {
+        "id": "e_00000003",
+        "source": "finish",
+        "target": "__end__"
+      }
+    ],
+    "interrupts": {},
+    "packs": [],
+    "requires_output_guard": false,
+    "ui": {
+      "layout": {
+        "runner": [
+          0.0,
+          0.0
+        ],
+        "finish": [
+          340.0,
+          0.0
+        ]
+      },
+      "template_id": "agent_runtime"
+    },
+    "limits": {
+      "max_steps": 32,
+      "node_timeout_s": 300,
+      "max_nodes": 32,
+      "max_parallel": 4,
+      "max_tool_calls": 8
+    }
+  }
+}

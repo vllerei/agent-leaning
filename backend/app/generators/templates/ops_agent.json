@@ -1,0 +1,310 @@
+{
+  "id": "ops_agent",
+  "label": "运维 / 审批 Agent",
+  "description": "运维领域模板：command → test → guard → human → finish；默认命令仅 echo，使用前替换。",
+  "pattern": "ops",
+  "requires_output_guard": true,
+  "domain": "ops",
+  "document": {
+    "schema_version": 1,
+    "graph_id": "ops-agent-demo",
+    "revision": 1,
+    "label": "运维 / 审批 Agent",
+    "state": {
+      "channels": {
+        "messages": {
+          "type": "messages",
+          "reducer": "add_messages",
+          "scope": "thread",
+          "public": true
+        },
+        "task": {
+          "type": "string",
+          "reducer": "last_non_none",
+          "scope": "run",
+          "public": true
+        },
+        "status": {
+          "type": "string",
+          "reducer": "replace",
+          "scope": "run",
+          "public": true,
+          "default": "pending"
+        },
+        "warnings": {
+          "type": "list",
+          "reducer": "append",
+          "scope": "run",
+          "public": true,
+          "default": []
+        },
+        "pending_action": {
+          "type": "object",
+          "reducer": "replace",
+          "scope": "run",
+          "public": true
+        },
+        "tool_results": {
+          "type": "list",
+          "reducer": "append",
+          "scope": "run",
+          "public": true,
+          "default": []
+        },
+        "answer": {
+          "type": "string",
+          "reducer": "last_non_none",
+          "scope": "run",
+          "public": true
+        },
+        "stdout": {
+          "type": "string",
+          "reducer": "last_non_none",
+          "scope": "run",
+          "public": true
+        },
+        "stderr": {
+          "type": "string",
+          "reducer": "last_non_none",
+          "scope": "run",
+          "public": true
+        },
+        "exit_code": {
+          "type": "number",
+          "reducer": "replace",
+          "scope": "run",
+          "public": true,
+          "default": 0
+        },
+        "ok": {
+          "type": "boolean",
+          "reducer": "replace",
+          "scope": "run",
+          "public": true,
+          "default": false
+        },
+        "budget": {
+          "type": "object",
+          "reducer": "merge",
+          "scope": "run",
+          "public": true,
+          "default": {}
+        },
+        "thread_id": {
+          "type": "string",
+          "reducer": "last_non_none",
+          "scope": "thread",
+          "public": false
+        },
+        "approval": {
+          "type": "object",
+          "reducer": "replace",
+          "scope": "run",
+          "public": true
+        },
+        "answer_check": {
+          "type": "object",
+          "reducer": "replace",
+          "scope": "run",
+          "public": true
+        }
+      }
+    },
+    "context": {},
+    "nodes": [
+      {
+        "id": "plan",
+        "part": "model",
+        "version": 1,
+        "title": "运维规划",
+        "config": {
+          "prompt": "你是运维规划器。先说明要完成的目标、将执行的命令、影响范围和风险；只提出计划，不执行。等待人工审批后再进入执行。",
+          "temperature": 0.2,
+          "max_tokens": 512
+        }
+      },
+      {
+        "id": "approve",
+        "part": "human",
+        "version": 1,
+        "title": "执行审批",
+        "config": {
+          "allow_reject": true,
+          "request_schema": "approval_request",
+          "decision_schema": "approval_decision"
+        }
+      },
+      {
+        "id": "run",
+        "part": "command",
+        "version": 1,
+        "title": "执行命令",
+        "config": {
+          "command": "echo \"agent: {prompt}\"",
+          "cwd": ".",
+          "write_answer": true,
+          "timeout_s": 30
+        }
+      },
+      {
+        "id": "test",
+        "part": "command",
+        "version": 1,
+        "title": "运行检查",
+        "config": {
+          "command": "echo \"tests ok\"",
+          "cwd": ".",
+          "write_answer": false,
+          "timeout_s": 30
+        }
+      },
+      {
+        "id": "guard",
+        "part": "guard",
+        "version": 1,
+        "title": "运维守卫",
+        "config": {
+          "rules": [
+            "ops_tool_whitelist",
+            "no_placeholder"
+          ],
+          "warn_only": false
+        }
+      },
+      {
+        "id": "finish",
+        "part": "terminal",
+        "version": 1,
+        "title": "完成",
+        "config": {}
+      },
+      {
+        "id": "denied",
+        "part": "terminal",
+        "version": 1,
+        "title": "审批拒绝",
+        "config": {}
+      },
+      {
+        "id": "ops_fail",
+        "part": "terminal",
+        "version": 1,
+        "title": "执行失败",
+        "config": {}
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_00000001",
+        "source": "__start__",
+        "target": "plan"
+      },
+      {
+        "id": "e_00000002",
+        "source": "plan",
+        "target": "approve"
+      },
+      {
+        "id": "e_00000003",
+        "source": "approve",
+        "router": "approval_decision",
+        "routes": {
+          "approved": "run",
+          "rejected": "denied"
+        }
+      },
+      {
+        "id": "e_00000004",
+        "source": "run",
+        "target": "test"
+      },
+      {
+        "id": "e_00000005",
+        "source": "test",
+        "router": "command_result",
+        "routes": {
+          "pass": "guard",
+          "fail": "ops_fail"
+        }
+      },
+      {
+        "id": "e_00000006",
+        "source": "guard",
+        "router": "rule_result",
+        "routes": {
+          "pass": "finish",
+          "fail": "ops_fail"
+        }
+      },
+      {
+        "id": "e_00000007",
+        "source": "finish",
+        "target": "__end__"
+      },
+      {
+        "id": "e_00000008",
+        "source": "denied",
+        "target": "__end__"
+      },
+      {
+        "id": "e_00000009",
+        "source": "ops_fail",
+        "target": "__end__"
+      }
+    ],
+    "interrupts": {
+      "approve": {
+        "payload_schema": "approval_request",
+        "resume_schema": "approval_decision"
+      }
+    },
+    "packs": [
+      "ops"
+    ],
+    "requires_output_guard": true,
+    "ui": {
+      "layout": {
+        "plan": [
+          0.0,
+          0.0
+        ],
+        "approve": [
+          220.0,
+          0.0
+        ],
+        "run": [
+          440.0,
+          0.0
+        ],
+        "test": [
+          660.0,
+          0.0
+        ],
+        "guard": [
+          880.0,
+          0.0
+        ],
+        "finish": [
+          1100.0,
+          -80.0
+        ],
+        "denied": [
+          1100.0,
+          90.0
+        ],
+        "ops_fail": [
+          880.0,
+          210.0
+        ]
+      },
+      "template_id": "ops_agent"
+    },
+    "limits": {
+      "max_steps": 12,
+      "node_timeout_s": 60,
+      "max_nodes": 32,
+      "max_parallel": 4,
+      "max_tool_calls": 4
+    }
+  }
+}

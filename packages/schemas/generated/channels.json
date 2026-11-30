@@ -1,0 +1,92 @@
+{
+  "implicit_producers": {
+    "budget": "compiler:loop"
+  },
+  "react_step_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "action": {
+        "enum": [
+          "tool",
+          "final"
+        ]
+      },
+      "args": {
+        "type": "object"
+      },
+      "text": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "thought": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "tool": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "action"
+    ],
+    "type": "object"
+  },
+  "standard_channels": {
+    "answer": {
+      "default": null,
+      "public": true,
+      "reducer": "last_non_none",
+      "scope": "run",
+      "type": "string"
+    },
+    "answer_check": {
+      "default": null,
+      "public": true,
+      "reducer": "replace",
+      "scope": "run",
+      "type": "object"
+    },
+    "approval": {
+      "default": null,
+      "public": false,
+      "reducer": "replace",
+      "scope": "run",
+      "type": "object"
+    },
+    "budget": {
+      "default": {},
+      "public": true,
+      "reducer": "merge",
+      "scope": "run",
+      "type": "object"
+    },
+    "memory_refs": {
+      "default": [],
+      "public": false,
+      "reducer": "append",
+      "scope": "run",
+      "type": "list"
+    },
+    "pending_action": {
+      "default": null,
+      "public": true,
+      "reducer": "replace",
+      "scope": "run",
+      "type": "object"
+    },
+    "tool_results": {
+      "default": [],
+      "public": true,
+      "reducer": "append",
+      "scope": "run",
+      "type": "list"
+    }
+  }
+}

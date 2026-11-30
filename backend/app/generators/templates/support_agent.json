@@ -1,0 +1,236 @@
+{
+  "id": "support_agent",
+  "label": "客服 / FAQ Agent",
+  "description": "客服/FAQ 领域模板：Agent 运行时 + 输出守卫（不承诺、不占位）+ 失败收口。",
+  "pattern": "agent",
+  "requires_output_guard": true,
+  "domain": "support",
+  "document": {
+    "schema_version": 1,
+    "graph_id": "support-agent-demo",
+    "revision": 1,
+    "label": "客服 / FAQ Agent",
+    "state": {
+      "channels": {
+        "messages": {
+          "type": "messages",
+          "reducer": "add_messages",
+          "scope": "thread",
+          "public": true
+        },
+        "task": {
+          "type": "string",
+          "reducer": "last_non_none",
+          "scope": "run",
+          "public": true
+        },
+        "thread_id": {
+          "type": "string",
+          "reducer": "last_non_none",
+          "scope": "thread",
+          "public": false
+        },
+        "status": {
+          "type": "string",
+          "reducer": "replace",
+          "scope": "run",
+          "public": true,
+          "default": "pending"
+        },
+        "warnings": {
+          "type": "list",
+          "reducer": "append",
+          "scope": "run",
+          "public": true,
+          "default": []
+        },
+        "pending_action": {
+          "type": "object",
+          "reducer": "replace",
+          "scope": "run",
+          "public": true
+        },
+        "tool_results": {
+          "type": "list",
+          "reducer": "append",
+          "scope": "run",
+          "public": true,
+          "default": []
+        },
+        "answer": {
+          "type": "string",
+          "reducer": "last_non_none",
+          "scope": "run",
+          "public": true
+        },
+        "budget": {
+          "type": "object",
+          "reducer": "merge",
+          "scope": "run",
+          "public": true,
+          "default": {}
+        },
+        "plan_steps": {
+          "type": "list",
+          "reducer": "replace",
+          "scope": "run",
+          "public": true,
+          "default": []
+        },
+        "step_index": {
+          "type": "number",
+          "reducer": "replace",
+          "scope": "run",
+          "public": true,
+          "default": 0
+        },
+        "current_step": {
+          "type": "string",
+          "reducer": "last_non_none",
+          "scope": "run",
+          "public": true,
+          "default": ""
+        },
+        "step_results": {
+          "type": "list",
+          "reducer": "append",
+          "scope": "run",
+          "public": true,
+          "default": []
+        },
+        "answer_check": {
+          "type": "object",
+          "reducer": "replace",
+          "scope": "run",
+          "public": true,
+          "default": null
+        }
+      }
+    },
+    "context": {},
+    "nodes": [
+      {
+        "id": "runner",
+        "part": "agent",
+        "version": 1,
+        "config": {
+          "plan_prompt": "先判断用户问题属于咨询、操作、投诉还是转人工；找出需要查资料的部分，规划 1–3 步，不承诺无法保证的结果。",
+          "step_prompt": "围绕当前问题给出具体、可执行的答复；需要政策/FAQ 事实时调用 docs_search；资料不足就说明不知道，不要编造。",
+          "summary_prompt": "用友好、简洁的中文回答；给出来源或下一步操作；不承诺绝对结果，不生成占位符。",
+          "tool_allowlist": [
+            "docs_search"
+          ],
+          "max_steps": 5,
+          "max_tool_calls": 4,
+          "tool_timeout_s": 20,
+          "guard_min_chars": 0,
+          "guard_required_terms": [],
+          "guard_forbidden_terms": [],
+          "max_revisions": 1,
+          "context_messages": 8,
+          "context_tool_results": 6,
+          "context_step_results": 8,
+          "temperature": 0.3,
+          "max_tokens": 1024,
+          "fast_path_enabled": true,
+          "fast_path_max_chars": 80,
+          "greeting_reply": "你好，我是这个工作流里的 Agent。直接告诉我你的任务即可。",
+          "direct_prompt": "你是客服助手。直接回答用户问题；不承诺无法保证的结果，不确定时说明需要进一步确认。"
+        },
+        "title": "客服 Agent"
+      },
+      {
+        "id": "finish",
+        "part": "terminal",
+        "version": 1,
+        "config": {},
+        "title": "最终输出"
+      },
+      {
+        "id": "guard",
+        "part": "guard",
+        "version": 1,
+        "config": {
+          "rules": [
+            "answer_not_empty",
+            "no_placeholder",
+            "support_no_promise"
+          ],
+          "warn_only": false
+        },
+        "title": "客服输出守卫"
+      },
+      {
+        "id": "support_fail",
+        "part": "terminal",
+        "version": 1,
+        "config": {},
+        "title": "规则未通过"
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_00000001",
+        "source": "__start__",
+        "target": "runner"
+      },
+      {
+        "id": "e_00000002",
+        "source": "runner",
+        "target": "guard"
+      },
+      {
+        "id": "e_00000003",
+        "source": "guard",
+        "router": "rule_result",
+        "routes": {
+          "pass": "finish",
+          "fail": "support_fail"
+        }
+      },
+      {
+        "id": "e_00000004",
+        "source": "finish",
+        "target": "__end__"
+      },
+      {
+        "id": "e_00000005",
+        "source": "support_fail",
+        "target": "__end__"
+      }
+    ],
+    "interrupts": {},
+    "packs": [
+      "support"
+    ],
+    "requires_output_guard": true,
+    "ui": {
+      "layout": {
+        "runner": [
+          0.0,
+          0.0
+        ],
+        "guard": [
+          300.0,
+          0.0
+        ],
+        "finish": [
+          600.0,
+          0.0
+        ],
+        "support_fail": [
+          600.0,
+          210.0
+        ]
+      },
+      "template_id": "support_agent"
+    },
+    "limits": {
+      "max_steps": 32,
+      "node_timeout_s": 300,
+      "max_nodes": 32,
+      "max_parallel": 4,
+      "max_tool_calls": 8
+    }
+  }
+}
