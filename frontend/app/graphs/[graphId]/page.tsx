@@ -18,7 +18,7 @@ export default function GraphStudioPage({
   const searchParams = useSearchParams();
   const runId = searchParams?.get("run") || "";
   // 静态 studio.html 改动频繁；带版本号避免浏览器一直用旧缓存。
-  const src = `/studio.html?v=20261130-13&graph=${encodeURIComponent(graphId)}${
+  const src = `/studio.html?v=20261130-14&graph=${encodeURIComponent(graphId)}${
     runId ? `&run=${encodeURIComponent(runId)}` : ""
   }`;
   return (

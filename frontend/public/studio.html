@@ -5737,7 +5737,11 @@
   /* ---------- 保存 ---------- */
   async function studioSaveDraft(notify = true) {
     if (studioDemoMode) {
-      studioToast('草稿模式不保存：改动只用于本次运行，直接点运行即可');
+      if (studioDemoCanRun) {
+        if (notify) studioToast('草稿已更新：只影响本次运行，不会保存');
+        return true;
+      }
+      studioToast('只读演示模式：保存请在本地启动完整项目');
       return false;
     }
     if (!studioDraft || !studioSdk || studioSaving) return false;
